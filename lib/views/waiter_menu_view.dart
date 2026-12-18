@@ -202,6 +202,7 @@ class _WaiterMenuViewState extends State<WaiterMenuView> {
   String overallNote = "";
   bool showOverallNote = false;
   bool isFiringKOT = false;
+  String? selectedTableDocId;
 
   final List<String> availableTables = [
     "Table 1",
@@ -237,12 +238,11 @@ class _WaiterMenuViewState extends State<WaiterMenuView> {
     });
   }
 
-  // Real KOT Fire pushing data to POS App Firestore
+  // Real KOT Fire pushing data to POS App Firestore (Atomic + Instant Table Lock)
   Future<void> _fireKOT() async {
-    if (cart.isEmpty) return;
+    if (cart.isEmpty || isFiringKOT) return;
     setState(() => isFiringKOT = true);
 
-    Map<String, int> safeItems = Map<String, int>.from(cart);
     double totalAmount = 0.0;
     Map<String, dynamic> formattedItems = {};
     cart.forEach((key, value) {
@@ -250,64 +250,94 @@ class _WaiterMenuViewState extends State<WaiterMenuView> {
       formattedItems[key] = {
         'quantity': value,
         'price': itemPrices[key] ?? 0.0,
-        // 🌟 FIX: Sending Actual Item Note
         'note': itemNotes[key] ?? '',
       };
     });
 
-    // 🌟 NAYA FIX: Optimistic UI - Removed 'await' to instantly show success screen
-    FirebaseFirestore.instance
-        .collection('restaurants')
-        .doc(widget.hotelId)
-        .collection('live_orders')
-        .add({
-          'tableId': selectedTable.replaceAll('Table ', '').trim(),
-          'tableName': selectedTable,
-          'totalAmount': totalAmount,
-          'items': formattedItems,
-          // 🌟 FIX: Sending Overall Instructions to POS
-          'overallNote': overallNote,
-          'time': FieldValue.serverTimestamp(),
-          'status': 'Auto-Accept',
-        })
-        .then((_) {
-          if (mounted) {
-            setState(() {
-              itemNotes.clear();
-              showNoteField.clear();
-              overallNote = "";
-              showOverallNote = false;
-              cart.clear();
-              isFiringKOT = false;
-            });
-          }
-        })
-        .catchError((e) {
-          debugPrint("Background Order error: $e");
-          if (mounted) {
-            setState(() {
-              isFiringKOT = false;
-            });
-          }
-        });
+    try {
+      final restaurantRef = FirebaseFirestore.instance
+          .collection('restaurants')
+          .doc(widget.hotelId);
 
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.print, color: Colors.white),
-            SizedBox(width: 10),
-            Text(
-              "🔥 KOT Fired Successfully!",
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ],
+      // Ensure we always send the real Firestore table document ID
+      String targetTableDocId = selectedTableDocId ?? '';
+      if (targetTableDocId.isEmpty) {
+        final snap = await restaurantRef
+            .collection('tables')
+            .where('name', isEqualTo: selectedTable)
+            .limit(1)
+            .get();
+        if (snap.docs.isNotEmpty) {
+          targetTableDocId = snap.docs.first.id;
+        }
+      }
+
+      final WriteBatch batch = FirebaseFirestore.instance.batch();
+      final DocumentReference orderRef = restaurantRef
+          .collection('live_orders')
+          .doc();
+
+      batch.set(orderRef, {
+        'tableId': targetTableDocId.isNotEmpty
+            ? targetTableDocId
+            : selectedTable.replaceAll('Table ', '').trim(),
+        'tableName': selectedTable,
+        'totalAmount': totalAmount,
+        'items': formattedItems,
+        'overallNote': overallNote,
+        'time': FieldValue.serverTimestamp(),
+        'status': 'Auto-Accept',
+      });
+
+      // Mark table Occupied immediately without touching existing KOTs
+      if (targetTableDocId.isNotEmpty) {
+        final DocumentReference tableRef = restaurantRef
+            .collection('tables')
+            .doc(targetTableDocId);
+        batch.update(tableRef, {'isOccupied': true, 'status': 'Occupied'});
+      }
+
+      await batch.commit();
+
+      if (!mounted) return;
+      setState(() {
+        itemNotes.clear();
+        showNoteField.clear();
+        overallNote = "";
+        showOverallNote = false;
+        cart.clear();
+        isFiringKOT = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.print, color: Colors.white),
+              const SizedBox(width: 10),
+              Text(
+                "🔥 KOT Fired for $selectedTable!",
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.deepPurple,
+          behavior: SnackBarBehavior.floating,
         ),
-        backgroundColor: Colors.deepPurple,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+      );
+    } catch (e) {
+      debugPrint("Order sync error: $e");
+      if (mounted) {
+        setState(() => isFiringKOT = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Order failed to send. Please try again."),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   // 🌟 NAYA FIX: 3x4 TABLE SELECTION GRID DIALOG
