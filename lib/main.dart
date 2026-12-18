@@ -17,77 +17,87 @@ import 'views/waiter_menu_view.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  final String initialPath = Uri.base.path;
+  final bool requiresFirebaseNow =
+      initialPath.startsWith('/menu') || initialPath.startsWith('/waiter');
+
+  if (requiresFirebaseNow) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } else {
+    Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  }
+
   runApp(const BiteAndBurpWebApp());
 }
 
 class BiteAndBurpWebApp extends StatelessWidget {
   const BiteAndBurpWebApp({super.key});
 
+  static final GoRouter router = GoRouter(
+    initialLocation: '/',
+    errorBuilder: (context, state) => const LandingPageView(),
+    routes: [
+      GoRoute(path: '/', builder: (context, state) => const LandingPageView()),
+      GoRoute(path: '/splash', builder: (context, state) => const SplashView()),
+      GoRoute(
+        path: '/home',
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          child: const LandingPageView(),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            return FadeTransition(opacity: animation, child: child);
+          },
+        ),
+      ),
+      GoRoute(
+        path: '/privacy-policy',
+        pageBuilder: (context, state) =>
+            const NoTransitionPage(child: PrivacyPolicyView()),
+      ),
+      GoRoute(
+        path: '/terms-and-conditions',
+        pageBuilder: (context, state) =>
+            const NoTransitionPage(child: TermsAndConditionsView()),
+      ),
+      GoRoute(
+        path: '/help-support',
+        pageBuilder: (context, state) =>
+            const NoTransitionPage(child: HelpSupportView()),
+      ),
+      GoRoute(
+        path: '/features',
+        pageBuilder: (context, state) =>
+            const NoTransitionPage(child: FeaturesView()),
+      ),
+      GoRoute(
+        path: '/menu/:hotelId/:tableId',
+        builder: (context, state) {
+          final hotelId = state.pathParameters['hotelId'] ?? '';
+          final tableId = state.pathParameters['tableId'] ?? 'Unknown';
+          // 🌟 FIX: Safely extract 'key' from URL and pass it forward
+          final key = state.uri.queryParameters['key'];
+          return CustomerMenuView(
+            hotelId: hotelId,
+            tableId: tableId,
+            urlKey: key,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/waiter/:hotelId',
+        builder: (context, state) {
+          final hotelId = state.pathParameters['hotelId'] ?? '';
+          return WaiterMenuView(hotelId: hotelId);
+        },
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
-    final GoRouter router = GoRouter(
-      initialLocation: '/splash',
-      routes: [
-        GoRoute(
-          path: '/splash',
-          builder: (context, state) => const SplashView(),
-        ),
-        GoRoute(
-          path: '/home',
-          pageBuilder: (context, state) => CustomTransitionPage(
-            key: state.pageKey,
-            child: const LandingPageView(),
-            transitionsBuilder:
-                (context, animation, secondaryAnimation, child) {
-                  return FadeTransition(opacity: animation, child: child);
-                },
-          ),
-        ),
-        GoRoute(
-          path: '/privacy-policy',
-          pageBuilder: (context, state) =>
-              const NoTransitionPage(child: PrivacyPolicyView()),
-        ),
-        GoRoute(
-          path: '/terms-and-conditions',
-          pageBuilder: (context, state) =>
-              const NoTransitionPage(child: TermsAndConditionsView()),
-        ),
-        GoRoute(
-          path: '/help-support',
-          pageBuilder: (context, state) =>
-              const NoTransitionPage(child: HelpSupportView()),
-        ),
-        GoRoute(
-          path: '/features',
-          pageBuilder: (context, state) =>
-              const NoTransitionPage(child: FeaturesView()),
-        ),
-        GoRoute(
-          path: '/menu/:hotelId/:tableId',
-          builder: (context, state) {
-            final hotelId = state.pathParameters['hotelId'] ?? '';
-            final tableId = state.pathParameters['tableId'] ?? 'Unknown';
-            // 🌟 FIX: Safely extract 'key' from URL and pass it forward
-            final key = state.uri.queryParameters['key'];
-            return CustomerMenuView(
-              hotelId: hotelId,
-              tableId: tableId,
-              urlKey: key,
-            );
-          },
-        ),
-        GoRoute(
-          path: '/waiter/:hotelId',
-          builder: (context, state) {
-            final hotelId = state.pathParameters['hotelId'] ?? '';
-            return WaiterMenuView(hotelId: hotelId);
-          },
-        ),
-      ],
-    );
-
     // 🌟 FIX: File ke ekdum top par imports ke sath yeh line zaroor dalna:
     // import 'package:google_fonts/google_fonts.dart';
 
