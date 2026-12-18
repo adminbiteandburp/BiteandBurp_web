@@ -1,32 +1,32 @@
 {
-    "name": "bite_and_burp_web",
-    "short_name": "bite_and_burp_web",
-    "start_url": ".",
+    "name": "Bite & Burp | Advanced POS Ecosystem",
+    "short_name": "Bite & Burp",
+    "start_url": "/",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F8F9FE",
+    "theme_color": "#673AB7",
+    "description": "All-in-one restaurant POS ecosystem for billing, smart inventory, waiter KOTs, and contactless QR ordering.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
         {
-            "src": "assets/images/Icon.png",
+            "src": "icons/Icon-192.png",
             "sizes": "192x192",
             "type": "image/png"
         },
         {
-            "src": "assets/images/Icon.png",
+            "src": "icons/Icon-512.png",
             "sizes": "512x512",
             "type": "image/png"
         },
         {
-            "src": "assets/images/Icon.png",
+            "src": "icons/Icon-maskable-192.png",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "maskable"
         },
         {
-            "src": "assets/images/Icon.png",
+            "src": "icons/Icon-maskable-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
