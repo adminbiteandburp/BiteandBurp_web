@@ -67,10 +67,11 @@
   <meta name="theme-color" content="#673AB7">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
-  <!-- Google Search & Browser Tab Favicons -->
-  <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icons/Icon-192.png">
-  <link rel="shortcut icon" href="/favicon.png">
+  <!-- Google Search & Browser Tab Favicons (Circular) -->
+  <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png?v=3">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/Icon-192.png?v=3">
+  <link rel="shortcut icon" href="/favicon.ico?v=3">
   <link rel="manifest" href="/manifest.json">
 
   <!-- Google Search Logo Schema -->
@@ -116,8 +117,8 @@
       pointer-events: none;
     }
     .bb-logo-ring {
-      width: 88px;
-      height: 88px;
+      width: 96px;
+      height: 96px;
       border-radius: 50%;
       background: #FFFFFF;
       display: flex;
@@ -127,10 +128,9 @@
       animation: bbPulse 1.6s ease-in-out infinite;
     }
     .bb-logo-ring img {
-      width: 60px;
-      height: 60px;
+      width: 64px;
+      height: 64px;
       object-fit: contain;
-      border-radius: 50%;
     }
     .bb-brand-title {
       margin-top: 18px;
