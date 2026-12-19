@@ -5,6 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:geolocator/geolocator.dart';
 import 'dart:async';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,13 +15,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 class CustomerMenuView extends StatefulWidget {
   final String hotelId;
   final String tableId;
-  final String? urlKey; // 🌟 FIX: URL key parameter added for strict matching
+  final String? urlKey;
+  final bool browseOnly;
 
   const CustomerMenuView({
     super.key,
     required this.hotelId,
     required this.tableId,
     this.urlKey,
+    this.browseOnly = false,
   });
 
   @override
@@ -85,6 +89,15 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
 
   // 🌟 SECURITY: Anti-Tamper Key Verification
   Future<void> _validateTableKey() async {
+    if (widget.browseOnly) {
+      if (mounted) {
+        setState(() {
+          isKeyValid = true;
+          isValidatingKey = false;
+        });
+      }
+      return;
+    }
     try {
       // 🌟 FIX: Directly use strictly passed key from GoRouter
       String? urlKey = widget.urlKey;
@@ -188,6 +201,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
 
           for (var doc in snapshot.docs) {
             var data = doc.data();
+            if (data['isAvailable'] == false) continue;
 
             Map<String, double> parsedVariants = {};
             if (data['variants'] != null) {
@@ -3012,14 +3026,49 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
             width: double.infinity,
             height: 60,
             child: ElevatedButton(
-              onPressed: () {
-                if (reviewController.text.isEmpty) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text("Review Copied! Opening Google Maps..."),
-                  ),
-                );
-                setState(() => currentStep = 0);
+              onPressed: () async {
+                if (reviewController.text.trim().isNotEmpty) {
+                  await Clipboard.setData(
+                    ClipboardData(text: reviewController.text.trim()),
+                  );
+                }
+                String reviewUrl = '';
+                try {
+                  final doc = await FirebaseFirestore.instance
+                      .collection('restaurants')
+                      .doc(widget.hotelId)
+                      .get();
+                  reviewUrl =
+                      doc.data()?['google_review_url']?.toString().trim() ?? '';
+                } catch (_) {}
+
+                if (reviewUrl.isNotEmpty) {
+                  final normalizedUrl = reviewUrl.startsWith('http')
+                      ? reviewUrl
+                      : 'https://$reviewUrl';
+                  final uri = Uri.tryParse(normalizedUrl);
+                  if (uri != null) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          "Review copied! Opening Google Profile...",
+                        ),
+                      ),
+                    );
+                  }
+                } else if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        "Review copied! Google Profile link not configured yet.",
+                      ),
+                    ),
+                  );
+                }
+                if (mounted) setState(() => currentStep = 0);
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.deepPurple,

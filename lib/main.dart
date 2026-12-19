@@ -13,6 +13,8 @@ import 'dart:ui'; // 🌟 NEW: For Glassmorphism effects
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'views/customer_menu_view.dart';
 import 'views/waiter_menu_view.dart';
+import 'views/queue_tracker_view.dart';
+import 'views/waitlist_checkin_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +22,11 @@ void main() async {
 
   final String initialPath = Uri.base.path;
   final bool requiresFirebaseNow =
-      initialPath.startsWith('/menu') || initialPath.startsWith('/waiter');
+      initialPath.startsWith('/menu') ||
+      initialPath.startsWith('/waiter') ||
+      initialPath.startsWith('/queue') ||
+      initialPath.startsWith('/waitlist') ||
+      initialPath.startsWith('/browse-menu');
 
   if (requiresFirebaseNow) {
     await Firebase.initializeApp(
@@ -91,6 +97,32 @@ class BiteAndBurpWebApp extends StatelessWidget {
         builder: (context, state) {
           final hotelId = state.pathParameters['hotelId'] ?? '';
           return WaiterMenuView(hotelId: hotelId);
+        },
+      ),
+      GoRoute(
+        path: '/queue/:hotelId/:queueId',
+        builder: (context, state) {
+          final hotelId = state.pathParameters['hotelId'] ?? '';
+          final queueId = state.pathParameters['queueId'] ?? '';
+          return QueueTrackerView(hotelId: hotelId, queueId: queueId);
+        },
+      ),
+      GoRoute(
+        path: '/browse-menu/:hotelId',
+        builder: (context, state) {
+          final hotelId = state.pathParameters['hotelId'] ?? '';
+          return CustomerMenuView(
+            hotelId: hotelId,
+            tableId: 'browse',
+            browseOnly: true,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/waitlist/:hotelId',
+        builder: (context, state) {
+          final hotelId = state.pathParameters['hotelId'] ?? '';
+          return WaitlistCheckInView(hotelId: hotelId);
         },
       ),
     ],
@@ -946,7 +978,7 @@ class _LandingPageViewState extends State<LandingPageView> {
                 const SizedBox(height: 40),
                 ElevatedButton.icon(
                       onPressed: () => html.window.open(
-                        'https://play.google.com/store/apps/details?id=com.biteandburp',
+                        'https://play.google.com/store/apps/details?id=com.biteandburp.pos',
                         '_blank',
                       ),
                       icon: const Icon(
