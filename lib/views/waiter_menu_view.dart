@@ -2150,14 +2150,37 @@ class _WaiterMenuViewState extends State<WaiterMenuView> {
                           );
                         }
 
-                        // Create a map of tableId to isOccupied status
-                        Map<String, bool> tableStatusMap = {};
-                        if (snapshot.hasData) {
+                        // 🌟 FIX: Load all live tables from Firestore with real doc.id
+                        List<Map<String, dynamic>> liveTables = [];
+                        if (snapshot.hasData &&
+                            snapshot.data!.docs.isNotEmpty) {
                           for (var doc in snapshot.data!.docs) {
                             var data = doc.data() as Map<String, dynamic>;
-                            // 🌟 FIX: Map using the real table name (like "Table 1") instead of random doc.id
-                            tableStatusMap[data['name'] ?? doc.id] =
-                                data['isOccupied'] ?? false;
+                            liveTables.add({
+                              'id': doc.id,
+                              'name': (data['name'] ?? doc.id).toString(),
+                              'isOccupied': data['isOccupied'] == true,
+                            });
+                          }
+                          liveTables.sort((a, b) {
+                            int getNum(String s) {
+                              final match = RegExp(r'\d+').firstMatch(s);
+                              return match != null
+                                  ? int.parse(match.group(0)!)
+                                  : 0;
+                            }
+
+                            return getNum(
+                              a['name'],
+                            ).compareTo(getNum(b['name']));
+                          });
+                        } else {
+                          for (var name in availableTables) {
+                            liveTables.add({
+                              'id': '',
+                              'name': name,
+                              'isOccupied': false,
+                            });
                           }
                         }
 
@@ -2171,50 +2194,35 @@ class _WaiterMenuViewState extends State<WaiterMenuView> {
                                 mainAxisSpacing: 12,
                                 childAspectRatio: 1.0,
                               ),
-                          itemCount: availableTables.length,
+                          itemCount: liveTables.length,
                           itemBuilder: (context, index) {
-                            String table = availableTables[index];
+                            final t = liveTables[index];
+                            String table = t['name'] as String;
+                            String realDocId = t['id'] as String;
                             String tableId = table
                                 .replaceAll('Table ', '')
                                 .trim();
-                            // 🌟 FIX: Lookup using the full table name string
-                            bool isOccupied = tableStatusMap[table] ?? false;
+                            bool isOccupied = t['isOccupied'] as bool;
 
                             // 🌟 FIX: Dynamic Colors Based on Live Occupancy Status
-                            Color bgColor = Colors
-                                .white; // 🌟 FIX: Background hamesha white (No fill)
+                            Color bgColor = Colors.white;
                             Color borderColor = isOccupied
-                                ? Colors
-                                      .orange
-                                      .shade400 // 🌟 Frame/Border: Orange ya Green
+                                ? Colors.orange.shade400
                                 : Colors.green.shade400;
                             Color iconColor = isOccupied
-                                ? Colors
-                                      .orange
-                                      .shade700 // 🌟 Icon aur Text: Orange ya Green
+                                ? Colors.orange.shade700
                                 : Colors.green.shade700;
                             String statusText = isOccupied
-                                ? "Occupied"
+                                ? "Occupied +"
                                 : "Empty";
 
                             return InkWell(
                               onTap: () {
-                                // 🌟 FIX: Agar table occupied hai toh error dikhao aur rok do
-                                if (isOccupied) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        "Table is already occupied!",
-                                      ),
-                                      backgroundColor: Colors.red,
-                                    ),
-                                  );
-                                  return;
-                                }
-
                                 Navigator.pop(context); // Close table dialog
                                 setState(() {
                                   selectedTable = table; // 🌟 Set target table
+                                  selectedTableDocId =
+                                      null; // 🌟 Reset so _fireKOT resolves exact doc ID
                                 });
                                 _fireKOT(); // 🔥 FINAL STEP: FIRE KOT TO APP/PRINTER
                               },
