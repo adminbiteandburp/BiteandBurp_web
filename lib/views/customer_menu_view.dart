@@ -36,6 +36,7 @@ bool isPlacingOrderLock =
 class _CustomerMenuViewState extends State<CustomerMenuView> {
   // 🌟 APP NAVIGATION STATE
   bool isWelcomeScreen = true;
+  DateTime? _lastWaiterCallAt;
   int _currentIndex = 1; // 0=Home, 1=Menu, 2=Orders, 3=PayBill
   int currentStep = 0; // 0=Home, 4=ReviewPage, 1,2,3 for tabs
   String selectedCategory = "All";
@@ -999,6 +1000,179 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
     });
   }
 
+  Future<void> _showWaiterCallSheet() async {
+    if (widget.browseOnly) return;
+
+    if (_lastWaiterCallAt != null) {
+      final elapsed = DateTime.now().difference(_lastWaiterCallAt!).inSeconds;
+      if (elapsed < 60) {
+        final remaining = 60 - elapsed;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              "Waiter already notified! You can ring again in ${remaining}s.",
+            ),
+            backgroundColor: Colors.deepPurple,
+          ),
+        );
+        return;
+      }
+    }
+
+    String selectedReason = 'Call Waiter';
+    bool isSending = false;
+    final reasons = [
+      'Call Waiter',
+      'Water / Tissues',
+      'Clear Table',
+      'Extra Cutlery',
+    ];
+
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.notifications_active_rounded,
+                        color: Colors.amber.shade800,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        "Need Assistance?",
+                        style: GoogleFonts.poppins(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF1A1B2F),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "Select what you need and our waiter will be right at your table.",
+                    style: GoogleFonts.poppins(
+                      fontSize: 12.5,
+                      color: Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: reasons.map((r) {
+                      final isSel = selectedReason == r;
+                      return ChoiceChip(
+                        label: Text(r),
+                        selected: isSel,
+                        selectedColor: Colors.deepPurple,
+                        labelStyle: GoogleFonts.poppins(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: isSel ? Colors.white : Colors.black87,
+                        ),
+                        onSelected: (_) =>
+                            setSheetState(() => selectedReason = r),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      onPressed: isSending
+                          ? null
+                          : () async {
+                              setSheetState(() => isSending = true);
+                              try {
+                                final cleanTable = widget.tableId
+                                    .replaceAll('table_', '')
+                                    .replaceAll('Table ', '')
+                                    .trim();
+                                await FirebaseFirestore.instance
+                                    .collection('restaurants')
+                                    .doc(widget.hotelId)
+                                    .collection('waiter_calls')
+                                    .add({
+                                      'tableId': realFirebaseTableId.isNotEmpty
+                                          ? realFirebaseTableId
+                                          : widget.tableId,
+                                      'tableName': 'Table $cleanTable',
+                                      'reason': selectedReason,
+                                      'createdAt': FieldValue.serverTimestamp(),
+                                    });
+                                _lastWaiterCallAt = DateTime.now();
+                                if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        "Waiter notified ($selectedReason)!",
+                                      ),
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  );
+                                }
+                              } catch (e) {
+                                setSheetState(() => isSending = false);
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text("Could not notify: $e"),
+                                      backgroundColor: Colors.redAccent,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                      icon: const Icon(Icons.notifications_active_rounded),
+                      label: Text(
+                        isSending ? "Notifying..." : "Ring Waiter Now",
+                        style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.deepPurple,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _placeOrderFinal() async {
     Navigator.pop(context); // Pehle cart band karo
 
@@ -1196,8 +1370,8 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
       };
     });
 
-    // 🌟 INSTANT TABLE LOCK: Database writes shuru hone se pehle hi lock laga do
     isPlacingOrderLock = true;
+    String createdOrderId = '';
 
     try {
       WriteBatch batch = FirebaseFirestore.instance.batch();
@@ -1207,6 +1381,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
           .doc(widget.hotelId)
           .collection('live_orders')
           .doc();
+      createdOrderId = orderRef.id;
 
       // 🌟 FIX: Asli ID 't16...' ka use karke table update karega
       DocumentReference tableRef = FirebaseFirestore.instance
@@ -1225,6 +1400,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
         'items': detailedItems,
         'overallNote': overallNote,
         'status': 'Sent to Kitchen',
+        'kitchenStatus': 'received',
         'time': FieldValue.serverTimestamp(),
       });
 
@@ -1255,6 +1431,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
     setState(() {
       placedOrders.add({
         'orderId': '#${placedOrders.length + 1}',
+        'firestoreOrderId': createdOrderId,
         'items': Map<String, int>.from(
           cart,
         ), // 🌟 FIX: Shallow copy create ki taaki original clear hone pe order khali na ho
@@ -3377,131 +3554,205 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
       ).animate().fadeIn();
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(20),
-      itemCount: placedOrders.length,
-      itemBuilder: (ctx, i) {
-        var order = placedOrders[i];
-        Map<String, int> items = Map<String, int>.from(
-          order['items'] ?? {},
-        ); // Properly formatted and safely casted
-        return Container(
-          margin: const EdgeInsets.only(bottom: 20),
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.black.withAlpha(15)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withAlpha(10),
-                blurRadius: 20,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    "Order ${order['orderId']}",
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 18,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.orangeAccent.withAlpha(30),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      order['status'],
-                      style: TextStyle(
-                        color: Colors.orangeAccent.shade700,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12,
-                      ),
-                    ),
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('restaurants')
+          .doc(widget.hotelId)
+          .collection('live_orders')
+          .where('tableId', isEqualTo: realFirebaseTableId)
+          .snapshots(),
+      builder: (context, liveSnap) {
+        final Map<String, String> liveKitchenStatusMap = {};
+        if (liveSnap.hasData) {
+          for (final doc in liveSnap.data!.docs) {
+            final d = doc.data() as Map<String, dynamic>? ?? {};
+            liveKitchenStatusMap[doc.id] = (d['kitchenStatus'] ?? 'received')
+                .toString();
+          }
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.all(20),
+          itemCount: placedOrders.length,
+          itemBuilder: (ctx, i) {
+            var order = placedOrders[i];
+            final String fsId = (order['firestoreOrderId'] ?? '').toString();
+            final String kitchenStatus =
+                liveKitchenStatusMap[fsId] ?? 'received';
+            Map<String, int> items = Map<String, int>.from(
+              order['items'] ?? {},
+            );
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 20),
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.black.withAlpha(15)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(10),
+                    blurRadius: 20,
+                    offset: const Offset(0, 5),
                   ),
                 ],
               ),
-              const Divider(height: 30, color: Colors.black12),
-              ...items.entries.map((e) {
-                // 🌟 FIX: Dynamic typecast taaki 'int' array error na aaye
-                dynamic val = e.value;
-                final qty = (val is Map) ? (val['quantity'] ?? 1) : val;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.deepPurple.withAlpha(20),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          "${qty}x",
-                          style: TextStyle(
-                            color: Colors.orangeAccent.shade700,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 12,
-                          ),
+                      Text(
+                        "Order ${order['orderId']}",
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 18,
+                          color: Colors.black87,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          e.key,
-                          style: const TextStyle(
-                            color: Colors.black87,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
+                      _buildKitchenStatusPill(kitchenStatus),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _buildKitchenProgressBar(kitchenStatus),
+                  const Divider(height: 30, color: Colors.black12),
+                  ...items.entries.map((e) {
+                    dynamic val = e.value;
+                    final qty = (val is Map) ? (val['quantity'] ?? 1) : val;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.deepPurple.withAlpha(20),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              "${qty}x",
+                              style: TextStyle(
+                                color: Colors.orangeAccent.shade700,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 12,
+                              ),
+                            ),
                           ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              e.key,
+                              style: const TextStyle(
+                                color: Colors.black87,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  const Divider(height: 30, color: Colors.black12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        "Subtotal",
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                          color: Colors.black54,
+                        ),
+                      ),
+                      Text(
+                        "₹${order['subtotal']}",
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 18,
+                          color: Colors.deepPurple,
                         ),
                       ),
                     ],
                   ),
-                );
-              }).toList(), // 🌟 FIX: Yahan list proper close hogi
-              const Divider(height: 30, color: Colors.black12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    "Subtotal",
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
-                      color: Colors.black54,
-                    ),
-                  ),
-                  Text(
-                    "₹${order['subtotal']}",
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 18,
-                      color: Colors.deepPurple,
-                    ),
-                  ),
                 ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildKitchenStatusPill(String status) {
+    Color bg = Colors.deepPurple.shade50;
+    Color fg = Colors.deepPurple;
+    String label = "Received";
+
+    if (status == 'preparing') {
+      bg = Colors.orange.shade50;
+      fg = Colors.orange.shade800;
+      label = "Preparing";
+    } else if (status == 'ready') {
+      bg = Colors.green.shade50;
+      fg = Colors.green.shade700;
+      label = "Ready to Serve";
+    } else if (status == 'served') {
+      bg = Colors.teal.shade50;
+      fg = Colors.teal.shade700;
+      label = "Served";
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: fg, fontWeight: FontWeight.w900, fontSize: 12),
+      ),
+    );
+  }
+
+  Widget _buildKitchenProgressBar(String status) {
+    const steps = ['received', 'preparing', 'ready', 'served'];
+    const labels = ['Received', 'Preparing', 'Ready', 'Served'];
+    final currentIdx = steps.indexOf(status).clamp(0, 3);
+
+    return Row(
+      children: List.generate(4, (idx) {
+        final active = idx <= currentIdx;
+        return Expanded(
+          child: Column(
+            children: [
+              Container(
+                height: 5,
+                margin: EdgeInsets.only(right: idx < 3 ? 4 : 0),
+                decoration: BoxDecoration(
+                  color: active ? Colors.deepPurple : Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                labels[idx],
+                style: GoogleFonts.poppins(
+                  fontSize: 10,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  color: active ? Colors.deepPurple : Colors.grey,
+                ),
               ),
             ],
           ),
         );
-      },
+      }),
     );
   }
 
@@ -4044,7 +4295,29 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
+                        if (!widget.browseOnly)
+                          InkWell(
+                            onTap: _showWaiterCallSheet,
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.shade50,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: Colors.amber.shade300,
+                                  width: 1,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.notifications_active_rounded,
+                                color: Colors.amber.shade800,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(width: 8),
                         Center(
                           // 🌟 FIX: Wrapped in Center to align badge perfectly in AppBar
                           child: Container(

@@ -15,6 +15,7 @@ import 'views/customer_menu_view.dart';
 import 'views/waiter_menu_view.dart';
 import 'views/queue_tracker_view.dart';
 import 'views/waitlist_checkin_view.dart';
+import 'views/kitchen_display_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,7 +27,8 @@ void main() async {
       initialPath.startsWith('/waiter') ||
       initialPath.startsWith('/queue') ||
       initialPath.startsWith('/waitlist') ||
-      initialPath.startsWith('/browse-menu');
+      initialPath.startsWith('/browse-menu') ||
+      initialPath.startsWith('/kitchen');
 
   if (requiresFirebaseNow) {
     await Firebase.initializeApp(
@@ -123,6 +125,13 @@ class BiteAndBurpWebApp extends StatelessWidget {
         builder: (context, state) {
           final hotelId = state.pathParameters['hotelId'] ?? '';
           return WaitlistCheckInView(hotelId: hotelId);
+        },
+      ),
+      GoRoute(
+        path: '/kitchen/:hotelId',
+        builder: (context, state) {
+          final hotelId = state.pathParameters['hotelId'] ?? '';
+          return KitchenDisplayView(hotelId: hotelId);
         },
       ),
     ],
