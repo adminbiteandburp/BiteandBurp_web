@@ -82,8 +82,14 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
   @override
   void initState() {
     super.initState();
+    if (widget.browseOnly) {
+      currentStep = 1;
+      _currentIndex = 1;
+    }
     _validateTableKey(); // 🌟 SECURITY: Check URL tampering
-    _loadSessionData(); // 💾 Restore session on startup
+    if (!widget.browseOnly) {
+      _loadSessionData(); // 💾 Restore session on startup
+    }
     _fetchLiveMenu(); // 🌟 Bridge Connect: Live data fetch start
   }
 
@@ -784,101 +790,105 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
                           ),
                         ),
 
-                        // 3. SMART INLINE ADD / QTY BUTTON (Deep Purple Theme)
-                        qty == 0
-                            ? InkWell(
-                                onTap: () {
-                                  if (item.variants.isNotEmpty ||
-                                      item.addOns.isNotEmpty) {
-                                    showVariantsPopup(item);
-                                  } else {
-                                    _updateCart(item.name, item.price, 1);
-                                  }
-                                },
-                                borderRadius: BorderRadius.circular(30),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 26,
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.deepPurple,
-                                    borderRadius: BorderRadius.circular(30),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.deepPurple.withOpacity(
-                                          0.3,
+                        // 3. SMART INLINE ADD / QTY BUTTON (Hidden in View-Only Browse Mode)
+                        if (!widget.browseOnly)
+                          qty == 0
+                              ? InkWell(
+                                  onTap: () {
+                                    if (item.variants.isNotEmpty ||
+                                        item.addOns.isNotEmpty) {
+                                      showVariantsPopup(item);
+                                    } else {
+                                      _updateCart(item.name, item.price, 1);
+                                    }
+                                  },
+                                  borderRadius: BorderRadius.circular(30),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 26,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.deepPurple,
+                                      borderRadius: BorderRadius.circular(30),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.deepPurple.withOpacity(
+                                            0.3,
+                                          ),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 3),
                                         ),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 3),
+                                      ],
+                                    ),
+                                    child: const Text(
+                                      "ADD",
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 14,
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    border: Border.all(
+                                      color: Colors.deepPurple,
+                                      width: 1.5,
+                                    ),
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.remove,
+                                          color: Colors.deepPurple,
+                                          size: 20,
+                                        ),
+                                        constraints: const BoxConstraints(
+                                          minWidth: 40,
+                                          minHeight: 36,
+                                        ),
+                                        padding: EdgeInsets.zero,
+                                        onPressed: () => _updateCart(
+                                          item.name,
+                                          item.price,
+                                          -1,
+                                        ),
+                                      ),
+                                      Text(
+                                        "$qty",
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.deepPurple,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.add,
+                                          color: Colors.deepPurple,
+                                          size: 20,
+                                        ),
+                                        constraints: const BoxConstraints(
+                                          minWidth: 40,
+                                          minHeight: 36,
+                                        ),
+                                        padding: EdgeInsets.zero,
+                                        onPressed: () => _updateCart(
+                                          item.name,
+                                          item.price,
+                                          1,
+                                        ),
                                       ),
                                     ],
                                   ),
-                                  child: const Text(
-                                    "ADD",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 14,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
                                 ),
-                              )
-                            : Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  border: Border.all(
-                                    color: Colors.deepPurple,
-                                    width: 1.5,
-                                  ),
-                                  borderRadius: BorderRadius.circular(30),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.remove,
-                                        color: Colors.deepPurple,
-                                        size: 20,
-                                      ),
-                                      constraints: const BoxConstraints(
-                                        minWidth: 40,
-                                        minHeight: 36,
-                                      ),
-                                      padding: EdgeInsets.zero,
-                                      onPressed: () => _updateCart(
-                                        item.name,
-                                        item.price,
-                                        -1,
-                                      ),
-                                    ),
-                                    Text(
-                                      "$qty",
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.deepPurple,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.add,
-                                        color: Colors.deepPurple,
-                                        size: 20,
-                                      ),
-                                      constraints: const BoxConstraints(
-                                        minWidth: 40,
-                                        minHeight: 36,
-                                      ),
-                                      padding: EdgeInsets.zero,
-                                      onPressed: () =>
-                                          _updateCart(item.name, item.price, 1),
-                                    ),
-                                  ],
-                                ),
-                              ),
                       ],
                     ),
                   ],
@@ -3117,6 +3127,37 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
 
     return Column(
       children: [
+        if (widget.browseOnly)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(15, 10, 15, 2),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.deepPurple.shade50,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.deepPurple.shade100),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.visibility_rounded,
+                  size: 18,
+                  color: Colors.deepPurple,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    "View-Only Menu • You can place your order once seated",
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.deepPurple.shade800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         // 1. Search Bar
         Padding(
           padding: const EdgeInsets.fromLTRB(15, 10, 15, 10),
@@ -4031,15 +4072,18 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(
-                                  Icons.table_restaurant_rounded,
+                                Icon(
+                                  widget.browseOnly
+                                      ? Icons.visibility_rounded
+                                      : Icons.table_restaurant_rounded,
                                   color: Colors.deepPurple,
                                   size: 18,
                                 ),
                                 const SizedBox(width: 6),
-                                // 🌟 FIX: Column ko hataya aur single line Text banaya
                                 Text(
-                                  "Table : ${widget.tableId.replaceAll('table_', '').replaceAll('t', '')}",
+                                  widget.browseOnly
+                                      ? "View-Only"
+                                      : "Table : ${widget.tableId.replaceAll('table_', '').replaceAll('t', '')}",
                                   style: GoogleFonts.poppins(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w800,
@@ -4072,7 +4116,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
           ),
 
           // 🌟 NON-SPINNING SLEEK CART BOTTOM BAR
-          if (currentStep == 1 && cartTotal > 0)
+          if (!widget.browseOnly && currentStep == 1 && cartTotal > 0)
             Positioned(
               bottom: 20,
               left: 20,
@@ -4157,8 +4201,9 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
         ],
       ),
 
-      // 🌟 BOTTOM NAVIGATION BAR (Hidden on Home/Review)
-      bottomNavigationBar: (currentStep == 0 || currentStep == 4)
+      // 🌟 BOTTOM NAVIGATION BAR (Hidden on Home/Review & View-Only Mode)
+      bottomNavigationBar:
+          (widget.browseOnly || currentStep == 0 || currentStep == 4)
           ? null
           : Container(
               decoration: BoxDecoration(
