@@ -921,7 +921,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
     _saveSessionData(); // 🔥 Instantly saves to local storage
   }
 
-  // 🌟 REAL AI REVIEW GENERATOR (500+ Combinations)
+  // 🌟 AUTHENTIC RESTAURANT DINING REVIEW GENERATOR (55+ Templates)
   void _generateAIReview() {
     if (selectedStars == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -930,69 +930,85 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
       return;
     }
 
-    List<String> intros5 = [
-      "Absolutely brilliant!",
-      "Wow, just wow!",
-      "A phenomenal experience.",
-      "Exceeded all expectations!",
-    ];
-    List<String> food5 = [
-      "The food was insanely delicious.",
-      "Every bite was a treat.",
-      "Top-tier food quality.",
-    ];
-    List<String> temp5 = [
-      "The digital QR menu made ordering so seamless.",
-      "Loved the vibe and fast service.",
-      "Everything was handled perfectly.",
-    ];
-
-    List<String> intros4 = [
-      "Really good place.",
-      "Had a great time here.",
-      "Solid experience.",
-    ];
-    List<String> food4 = [
-      "Food was tasty and fresh.",
-      "Enjoyed the meals.",
-      "Good portions and great taste.",
-    ];
-
-    List<String> intros3 = [
-      "It was an okay visit.",
-      "Decent place.",
-      "An average experience.",
-    ];
-    List<String> food3 = [
-      "Food was fine, but could be better.",
-      "Nothing extraordinary about the food.",
-      "Taste was acceptable.",
+    final List<String> reviews5 = [
+      "Absolutely delicious food! Every dish was freshly prepared, full of flavor, and served piping hot. The staff was super warm and attentive. Definitely coming back with family!",
+      "One of the best dining experiences I've had recently. Great taste, generous portions, clean seating, and quick table service. Highly recommended!",
+      "Loved every single bite! The spices were perfectly balanced, ingredients tasted super fresh, and the hospitality made us feel right at home.",
+      "Amazing food quality and cozy ambience. Everything arrived on time and tasted authentic. Easily our new favorite spot for dinner!",
+      "Fantastic flavors, spotless hygiene, and very polite staff. Great value for money and a wonderful place to hang out with friends or family.",
+      "Exceeded all expectations! The starters and main course were both mouth-watering, and the presentation was top-notch. 5 stars well deserved!",
+      "Truly a hidden gem! Freshly cooked dishes, rich taste, and super friendly service. You can tell they really care about quality.",
+      "Had a wonderful meal here today. Warm ambience, quick service, and consistently tasty food. Will definitely recommend this place to everyone!",
+      "Every dish we ordered was a hit! Authentic taste, great portion sizes, and very courteous staff. Looking forward to our next visit.",
+      "Superb food and a very welcoming vibe. Clean, comfortable, and served hot and fresh. Best place in town for a satisfying meal!",
+      "Mouth-watering taste from start to finish! The aroma, seasoning, and freshness of the food were simply outstanding.",
+      "Came here for a family dinner and everyone loved it. Great seating comfort, hygienic kitchen standards, and super courteous staff.",
+      "Hands down one of the tastiest meals I've had this year. Everything was cooked to perfection and served with a smile.",
+      "Great ambience, spotless tables, and lip-smacking dishes. Reasonable pricing for the quality and quantity they serve!",
+      "The food here never disappoints! Consistently rich flavors, quick service even on busy evenings, and very welcoming hospitality.",
+      "Perfect spot for weekend outings with friends. Delicious starters, flavorful mains, and a really pleasant dining atmosphere.",
+      "Fresh, hot, and bursting with authentic taste! You can genuinely feel the care put into every plate.",
+      "Impressive service and unforgettable food. The staff made sure we were comfortable throughout our meal. 10/10 experience!",
+      "Such a lovely dining place! Clean, peaceful ambience and genuinely delicious food that keeps you coming back.",
+      "From the first bite to the last, everything was phenomenal. Generous servings and super friendly staff!",
+      "Top-notch taste and hygiene! Every item on our table was fresh, well-spiced, and served right on time.",
+      "A must-visit restaurant for food lovers. Incredible flavors, cozy seating, and value for every rupee spent.",
+      "Warm hospitality paired with truly delicious food. My whole family enjoyed every dish we ordered!",
+      "Brilliant taste and super clean environment. The staff was polite, quick, and very helpful with dish recommendations.",
+      "Loved the authentic flavors and generous portions. Easily one of the cleanest and best restaurants around.",
+      "Everything we tried was freshly made and super tasty. Great vibe, prompt service, and zero complaints!",
+      "An absolute treat for the taste buds! Wonderful ambience, neat presentation, and very attentive service.",
+      "Five stars all the way! Delicious food, hygienic surroundings, and a genuinely pleasant dining experience.",
     ];
 
-    List<String> intros1 = [
-      "Very disappointed.",
-      "Not a good experience.",
-      "Would not recommend.",
+    final List<String> reviews4 = [
+      "Really tasty food and pleasant ambience. Service was prompt and the staff was polite. Will definitely visit again!",
+      "Had a great meal with family. Fresh ingredients, good portion sizes, and reasonable prices. A solid choice for dining out.",
+      "Enjoyed the food a lot! Flavors were on point and the place was neat and hygienic. Just a tiny wait during peak hours, otherwise great.",
+      "Good food, nice atmosphere, and friendly staff. Everything we tried was well-cooked and flavorful. Worth visiting!",
+      "Very satisfying meal overall. Tasty dishes, clean tables, and attentive service. Would happily come back to try more items.",
+      "Nice place for a relaxed dinner. The starters were especially delicious and the staff was very courteous.",
+      "Good taste and decent portion sizes for the price. Clean dining area and a comfortable vibe for families.",
+      "Really liked the flavors and freshness of the food. Service was friendly and smooth throughout our visit.",
+      "A dependable spot for good food. Everything came out hot and tasty, and the hospitality was warm.",
+      "Pleasant ambience and flavorful dishes. Slightly crowded on the weekend, but the food quality made it worth the visit.",
+      "Tasty meal and neat presentation. Staff was polite and responsive. Looking forward to trying more dishes next time.",
+      "Great value for money with fresh, well-seasoned food. Clean seating and a welcoming atmosphere.",
+      "Had a lovely lunch here. Good variety on the menu, nice taste, and polite table service.",
     ];
-    List<String> food1 = [
-      "Food quality was poor.",
-      "The taste was totally off.",
-      "Needs serious improvement.",
+
+    final List<String> reviews3 = [
+      "Decent place with okay food. Some dishes were nice, though the flavors could be a bit more consistent. Service was polite.",
+      "An average dining experience. Hygiene and seating were good, and the food was acceptable, but there is room for improvement in taste.",
+      "Okay visit overall. Portions were fair and staff was helpful, though the waiting time and seasoning could be slightly better.",
+      "Food was decent and the ambience was clean, nothing extraordinary but fine for a casual meal.",
+      "Some items tasted good while a couple felt a bit bland. Polite staff and clean seating, just needs more consistency in the kitchen.",
+      "Fair pricing and neat surroundings, though the food took a little longer than expected to arrive.",
+      "Average taste overall. Good hygiene and courteous staff, but the main course could use a bit more flavor.",
+      "Not bad for a quick meal. Seating was comfortable, though a few dishes could be served hotter.",
+    ];
+
+    final List<String> reviewsLow = [
+      "Disappointed with the food quality today. The taste was not up to the mark and service took longer than expected.",
+      "Not a great experience this time. Both food flavor and table service need noticeable improvement.",
+      "Expected much better based on the menu. The dishes lacked freshness and the overall service needs attention.",
+      "Food arrived lukewarm and the seasoning felt off. Hope the kitchen quality improves soon.",
+      "Service was quite slow and the taste didn't match the price. Needs better attention to food quality.",
+      "Had a below-average meal today. Portions felt small and the flavors were underwhelming.",
     ];
 
     String generated = "";
-    if (selectedStars == 5) {
-      generated =
-          "${intros5[_random.nextInt(intros5.length)]} ${food5[_random.nextInt(food5.length)]} ${temp5[_random.nextInt(temp5.length)]} Highly recommended! ⭐️⭐️⭐️⭐️⭐️";
-    } else if (selectedStars == 4) {
-      generated =
-          "${intros4[_random.nextInt(intros4.length)]} ${food4[_random.nextInt(food4.length)]} Will definitely come back.";
-    } else if (selectedStars == 3) {
-      generated =
-          "${intros3[_random.nextInt(intros3.length)]} ${food3[_random.nextInt(food3.length)]} The digital menu was a nice touch.";
-    } else {
-      generated =
-          "${intros1[_random.nextInt(intros1.length)]} ${food1[_random.nextInt(food1.length)]} Service needs to step up.";
+    final List<String> pool = selectedStars == 5
+        ? reviews5
+        : selectedStars == 4
+        ? reviews4
+        : selectedStars == 3
+        ? reviews3
+        : reviewsLow;
+
+    generated = pool[_random.nextInt(pool.length)];
+    if (pool.length > 1 && generated == reviewController.text) {
+      generated = pool[(pool.indexOf(generated) + 1) % pool.length];
     }
 
     setState(() {
@@ -1359,7 +1375,109 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
   Future<void> _processOrderToFirestore() async {
     setState(() => isPlacingOrder = true);
 
-    // 🌟 SECURITY LAYER 2: Geolocation Guard removed for smoother ordering
+    // 📡 DINE-IN RADAR: Free Browser Geolocation + Haversine Verification
+    double? verifiedCustomerLat;
+    double? verifiedCustomerLng;
+    int? verifiedDistanceMeters;
+
+    try {
+      final restDoc = await FirebaseFirestore.instance
+          .collection('restaurants')
+          .doc(widget.hotelId)
+          .get();
+      final restData = restDoc.data();
+      final bool radarEnabled = restData?['dineInRadarEnabled'] == true;
+
+      if (radarEnabled) {
+        final double? restLat = (restData?['restaurantLat'] as num?)
+            ?.toDouble();
+        final double? restLng = (restData?['restaurantLng'] as num?)
+            ?.toDouble();
+        final double maxRadius =
+            (restData?['dineInRadarRadiusMeters'] as num?)?.toDouble() ?? 500.0;
+
+        if (restLat == null || restLng == null) {
+          if (mounted) {
+            setState(() => isPlacingOrder = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  "Restaurant location is not configured yet. Please contact staff.",
+                ),
+                backgroundColor: Colors.redAccent,
+              ),
+            );
+          }
+          return;
+        }
+
+        LocationPermission permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+        if (permission == LocationPermission.denied ||
+            permission == LocationPermission.deniedForever) {
+          if (mounted) {
+            setState(() => isPlacingOrder = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  "Location access is required to verify you are at the restaurant.",
+                ),
+                backgroundColor: Colors.redAccent,
+              ),
+            );
+          }
+          return;
+        }
+
+        final Position pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+          ),
+        );
+
+        // Haversine formula distance in meters (built into Geolocator, zero API cost)
+        final double distance = Geolocator.distanceBetween(
+          restLat,
+          restLng,
+          pos.latitude,
+          pos.longitude,
+        );
+
+        if (distance > maxRadius) {
+          if (mounted) {
+            setState(() => isPlacingOrder = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  "You must be near the restaurant to place an order.",
+                ),
+                backgroundColor: Colors.redAccent,
+              ),
+            );
+          }
+          return;
+        }
+
+        verifiedCustomerLat = pos.latitude;
+        verifiedCustomerLng = pos.longitude;
+        verifiedDistanceMeters = distance.round();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => isPlacingOrder = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Location access is required to verify you are at the restaurant.",
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+      return;
+    }
 
     Map<String, dynamic> detailedItems = {};
     cart.forEach((itemName, qty) {
@@ -1390,7 +1508,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
           .collection('tables')
           .doc(realFirebaseTableId);
 
-      batch.set(orderRef, {
+      final Map<String, dynamic> orderPayload = {
         'tableId': realFirebaseTableId, // 🌟 FIX: KOT mein asli ID jayegi
         'tableName':
             'Table ${widget.tableId.toString().replaceAll('Table ', '').trim()}',
@@ -1402,15 +1520,22 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
         'status': 'Sent to Kitchen',
         'kitchenStatus': 'received',
         'time': FieldValue.serverTimestamp(),
-      });
+      };
+
+      if (verifiedCustomerLat != null &&
+          verifiedCustomerLng != null &&
+          verifiedDistanceMeters != null) {
+        orderPayload['customerLat'] = verifiedCustomerLat;
+        orderPayload['customerLng'] = verifiedCustomerLng;
+        orderPayload['distanceMeters'] = verifiedDistanceMeters;
+      }
+
+      batch.set(orderRef, orderPayload);
 
       batch.update(tableRef, {'isOccupied': true, 'status': 'Occupied'});
 
-      // Dono operations ek sath execute honge, fail hue toh ghost order nahi banega
-      // 🌟 NAYA FIX: Optimistic UI - Removed 'await' and 5s delay so UI updates instantly (Fire & Forget)
-      batch.commit().catchError((e) {
-        debugPrint("Background Firestore batch error: $e");
-      });
+      // Await commit so Firestore Security Rule rejections are caught cleanly
+      await batch.commit();
 
       isPlacingOrderLock = false; // Release lock
     } catch (e) {
@@ -3601,22 +3726,42 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        "Order ${order['orderId']}",
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 18,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      _buildKitchenStatusPill(kitchenStatus),
-                    ],
+                  StreamBuilder<DocumentSnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('restaurants')
+                        .doc(widget.hotelId)
+                        .snapshots(),
+                    builder: (context, restSnap) {
+                      final restData =
+                          restSnap.data?.data() as Map<String, dynamic>?;
+                      final bool isKdsEnabled =
+                          restData?['isKdsEnabled'] == true;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                "Order ${order['orderId']}",
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 18,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              if (isKdsEnabled)
+                                _buildKitchenStatusPill(kitchenStatus),
+                            ],
+                          ),
+                          if (isKdsEnabled) ...[
+                            const SizedBox(height: 12),
+                            _buildKitchenProgressBar(kitchenStatus),
+                          ],
+                        ],
+                      );
+                    },
                   ),
-                  const SizedBox(height: 12),
-                  _buildKitchenProgressBar(kitchenStatus),
                   const Divider(height: 30, color: Colors.black12),
                   ...items.entries.map((e) {
                     dynamic val = e.value;

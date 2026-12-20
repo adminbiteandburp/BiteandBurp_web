@@ -14,7 +14,9 @@ class KitchenDisplayView extends StatefulWidget {
 class _KitchenDisplayViewState extends State<KitchenDisplayView> {
   String _restName = 'Kitchen Display';
   String _filter = 'all'; // all | received | preparing | ready
-  late final Stream<QuerySnapshot> _kdsStream;
+  Stream<QuerySnapshot>? _kdsStream;
+  bool _isLoadingKdsStatus = true;
+  bool _isKdsEnabled = false;
 
   @override
   void initState() {
@@ -23,22 +25,48 @@ class _KitchenDisplayViewState extends State<KitchenDisplayView> {
         .collection('restaurants')
         .doc(widget.hotelId);
 
-    // 1 one-time read for restaurant name
-    restRef.get().then((doc) {
-      final data = doc.data();
-      if (data == null || !mounted) return;
-      final name =
-          (data['website_display_name']?.toString().trim().isNotEmpty ?? false)
-          ? data['website_display_name'].toString().trim()
-          : (data['name']?.toString().trim() ?? 'Kitchen Display');
-      setState(() => _restName = '$name • KDS');
-    });
-
-    // 1 single stream bounded strictly to active unserved kitchen orders
-    _kdsStream = restRef
-        .collection('live_orders')
-        .where('kitchenStatus', whereIn: ['received', 'preparing', 'ready'])
-        .snapshots();
+    // 1 one-time read for restaurant name + KDS enabled check
+    restRef
+        .get()
+        .then((doc) {
+          if (!mounted) return;
+          final data = doc.data();
+          if (data == null) {
+            setState(() {
+              _isLoadingKdsStatus = false;
+              _isKdsEnabled = false;
+            });
+            return;
+          }
+          final name =
+              (data['website_display_name']?.toString().trim().isNotEmpty ??
+                  false)
+              ? data['website_display_name'].toString().trim()
+              : (data['name']?.toString().trim() ?? 'Kitchen Display');
+          final bool enabled = data['isKdsEnabled'] == true;
+          setState(() {
+            _restName = '$name • KDS';
+            _isKdsEnabled = enabled;
+            _isLoadingKdsStatus = false;
+            if (enabled) {
+              // Attach live_orders stream ONLY when KDS is enabled
+              _kdsStream = restRef
+                  .collection('live_orders')
+                  .where(
+                    'kitchenStatus',
+                    whereIn: ['received', 'preparing', 'ready'],
+                  )
+                  .snapshots();
+            }
+          });
+        })
+        .catchError((_) {
+          if (!mounted) return;
+          setState(() {
+            _isLoadingKdsStatus = false;
+            _isKdsEnabled = false;
+          });
+        });
   }
 
   Future<void> _advanceStatus(DocumentReference ref, String current) async {
@@ -73,94 +101,127 @@ class _KitchenDisplayViewState extends State<KitchenDisplayView> {
           ],
         ),
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: _kdsStream,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
-            return const Center(
-              child: CircularProgressIndicator(color: Colors.amber),
-            );
-          }
-
-          final docs =
-              List<QueryDocumentSnapshot>.from(snapshot.data?.docs ?? [])
-                ..sort((a, b) {
-                  final aMap = a.data() as Map<String, dynamic>? ?? {};
-                  final bMap = b.data() as Map<String, dynamic>? ?? {};
-                  final aTime =
-                      (aMap['time'] as Timestamp?)?.millisecondsSinceEpoch ?? 0;
-                  final bTime =
-                      (bMap['time'] as Timestamp?)?.millisecondsSinceEpoch ?? 0;
-                  return aTime.compareTo(bTime);
-                });
-
-          final filtered = _filter == 'all'
-              ? docs
-              : docs.where((d) {
-                  final map = d.data() as Map<String, dynamic>? ?? {};
-                  return (map['kitchenStatus'] ?? 'received') == _filter;
-                }).toList();
-
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _filterChip('all', 'All Active (${docs.length})'),
-                      const SizedBox(width: 8),
-                      _filterChip('received', 'New'),
-                      const SizedBox(width: 8),
-                      _filterChip('preparing', 'Preparing'),
-                      const SizedBox(width: 8),
-                      _filterChip('ready', 'Ready'),
-                    ],
-                  ),
+      body: _isLoadingKdsStatus
+          ? const Center(child: CircularProgressIndicator(color: Colors.amber))
+          : (!_isKdsEnabled || _kdsStream == null)
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.soup_kitchen_rounded,
+                      size: 56,
+                      color: Colors.white38,
+                    ),
+                    SizedBox(height: 16),
+                    Text(
+                      "Kitchen Display (KDS) is currently disabled by the restaurant.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Expanded(
-                child: filtered.isEmpty
-                    ? Center(
-                        child: Text(
-                          "All caught up! No pending kitchen orders.",
-                          style: GoogleFonts.poppins(
-                            color: Colors.white54,
-                            fontSize: 15,
-                          ),
+            )
+          : StreamBuilder<QuerySnapshot>(
+              stream: _kdsStream,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: Colors.amber),
+                  );
+                }
+
+                final docs =
+                    List<QueryDocumentSnapshot>.from(snapshot.data?.docs ?? [])
+                      ..sort((a, b) {
+                        final aMap = a.data() as Map<String, dynamic>? ?? {};
+                        final bMap = b.data() as Map<String, dynamic>? ?? {};
+                        final aTime =
+                            (aMap['time'] as Timestamp?)
+                                ?.millisecondsSinceEpoch ??
+                            0;
+                        final bTime =
+                            (bMap['time'] as Timestamp?)
+                                ?.millisecondsSinceEpoch ??
+                            0;
+                        return aTime.compareTo(bTime);
+                      });
+
+                final filtered = _filter == 'all'
+                    ? docs
+                    : docs.where((d) {
+                        final map = d.data() as Map<String, dynamic>? ?? {};
+                        return (map['kitchenStatus'] ?? 'received') == _filter;
+                      }).toList();
+
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _filterChip('all', 'All Active (${docs.length})'),
+                            const SizedBox(width: 8),
+                            _filterChip('received', 'New'),
+                            const SizedBox(width: 8),
+                            _filterChip('preparing', 'Preparing'),
+                            const SizedBox(width: 8),
+                            _filterChip('ready', 'Ready'),
+                          ],
                         ),
-                      )
-                    : LayoutBuilder(
-                        builder: (context, constraints) {
-                          final int cols = constraints.maxWidth > 1000
-                              ? 3
-                              : (constraints.maxWidth > 650 ? 2 : 1);
-                          return GridView.builder(
-                            padding: const EdgeInsets.all(16),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: cols,
-                                  crossAxisSpacing: 14,
-                                  mainAxisSpacing: 14,
-                                  mainAxisExtent: 300,
-                                ),
-                            itemCount: filtered.length,
-                            itemBuilder: (context, index) {
-                              final doc = filtered[index];
-                              final data =
-                                  doc.data() as Map<String, dynamic>? ?? {};
-                              return _buildOrderCard(doc.reference, data);
-                            },
-                          );
-                        },
                       ),
-              ),
-            ],
-          );
-        },
-      ),
+                    ),
+                    Expanded(
+                      child: filtered.isEmpty
+                          ? Center(
+                              child: Text(
+                                "All caught up! No pending kitchen orders.",
+                                style: GoogleFonts.poppins(
+                                  color: Colors.white54,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            )
+                          : LayoutBuilder(
+                              builder: (context, constraints) {
+                                final int cols = constraints.maxWidth > 1000
+                                    ? 3
+                                    : (constraints.maxWidth > 650 ? 2 : 1);
+                                return GridView.builder(
+                                  padding: const EdgeInsets.all(16),
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: cols,
+                                        crossAxisSpacing: 14,
+                                        mainAxisSpacing: 14,
+                                        mainAxisExtent: 300,
+                                      ),
+                                  itemCount: filtered.length,
+                                  itemBuilder: (context, index) {
+                                    final doc = filtered[index];
+                                    final data =
+                                        doc.data() as Map<String, dynamic>? ??
+                                        {};
+                                    return _buildOrderCard(doc.reference, data);
+                                  },
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
     );
   }
 
