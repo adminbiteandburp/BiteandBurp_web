@@ -107,18 +107,18 @@ class _QueueTrackerViewState extends State<QueueTrackerView> {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.green.shade50,
+                          color: Colors.grey.shade100,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
-                          Icons.check_circle_rounded,
+                          Icons.link_off_rounded,
                           size: 48,
-                          color: Colors.green.shade700,
+                          color: Colors.grey.shade700,
                         ),
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        "You're Seated! 🍽️",
+                        "Queue Link Expired",
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
                           fontSize: 22,
@@ -128,7 +128,7 @@ class _QueueTrackerViewState extends State<QueueTrackerView> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        "Your queue turn is complete. Enjoy your meal!",
+                        "This waitlist link is no longer active or has expired.",
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
                           fontSize: 14,
@@ -172,6 +172,108 @@ class _QueueTrackerViewState extends State<QueueTrackerView> {
           final int guests = (myData['guestCount'] as num?)?.toInt() ?? 2;
           final String status = (myData['status'] ?? 'waiting').toString();
 
+          if (status == 'seated' || status == 'left') {
+            final bool isSeated = status == 'seated';
+            return Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  padding: const EdgeInsets.all(26),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.deepPurple.withValues(alpha: 0.12),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _restName.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                          color: Colors.deepPurple,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: isSeated
+                              ? Colors.green.shade50
+                              : Colors.red.shade50,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          isSeated
+                              ? Icons.check_circle_rounded
+                              : Icons.exit_to_app_rounded,
+                          size: 48,
+                          color: isSeated
+                              ? Colors.green.shade700
+                              : Colors.red.shade600,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        isSeated ? "You're Seated! 🍽️" : "You Left the Queue",
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF1E1E2D),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        isSeated
+                            ? "Your queue turn is complete. Enjoy your meal!"
+                            : "You have left the waitlist and this link has expired. Feel free to rejoin anytime.",
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          color: Colors.black54,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton.icon(
+                          onPressed: () =>
+                              context.push('/browse-menu/${widget.hotelId}'),
+                          icon: const Icon(Icons.restaurant_menu_rounded),
+                          label: Text(
+                            "View Menu",
+                            style: GoogleFonts.poppins(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.deepPurple,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+
           int aheadCount = 0;
           int guestsAhead = 0;
           String currentlyCalling = '-';
@@ -211,7 +313,8 @@ class _QueueTrackerViewState extends State<QueueTrackerView> {
           } else if (status == 'skipped') {
             badgeColor = Colors.red.shade700;
             statusHeadline = "Turn Skipped";
-            statusSub = "Please check with the host desk to re-join.";
+            statusSub =
+                "Your turn was skipped. Please contact the restaurant desk/staff to be re-added.";
           }
 
           return Center(
@@ -298,16 +401,21 @@ class _QueueTrackerViewState extends State<QueueTrackerView> {
                       child: Column(
                         children: [
                           _infoRow("Guest", "$name ($guests Guests)"),
-                          const Divider(height: 18),
-                          _infoRow(
-                            "Ahead of You",
-                            aheadCount == 0
-                                ? "None (You're Next!)"
-                                : "$aheadCount ${aheadCount == 1 ? 'party' : 'parties'} ($guestsAhead guests)",
-                          ),
-                          if (currentlyCalling != '-') ...[
+                          if (status == 'waiting' || status == 'called') ...[
                             const Divider(height: 18),
-                            _infoRow("Currently Calling", currentlyCalling),
+                            _infoRow(
+                              "Ahead of You",
+                              aheadCount == 0
+                                  ? "None (You're Next!)"
+                                  : "$aheadCount ${aheadCount == 1 ? 'party' : 'parties'} ($guestsAhead guests)",
+                            ),
+                            if (currentlyCalling != '-') ...[
+                              const Divider(height: 18),
+                              _infoRow("Currently Calling", currentlyCalling),
+                            ],
+                          ] else if (status == 'skipped') ...[
+                            const Divider(height: 18),
+                            _infoRow("Status", "Skipped — Contact Staff"),
                           ],
                         ],
                       ),
@@ -321,7 +429,9 @@ class _QueueTrackerViewState extends State<QueueTrackerView> {
                             context.push('/browse-menu/${widget.hotelId}'),
                         icon: const Icon(Icons.restaurant_menu_rounded),
                         label: Text(
-                          "Browse Menu while you wait",
+                          status == 'skipped'
+                              ? "Browse Menu"
+                              : "Browse Menu while you wait",
                           style: GoogleFonts.poppins(
                             fontWeight: FontWeight.w700,
                           ),
