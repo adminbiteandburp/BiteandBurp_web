@@ -146,19 +146,32 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
             (tableData['kots'] != null &&
                 (tableData['kots'] as List).isNotEmpty);
 
+        final prefs = await SharedPreferences.getInstance();
+        await _getOrCreateDeviceSessionId();
+        final String savedPhone =
+            prefs.getString('custPhone_${widget.tableId}') ?? '';
+        final String savedOrdersRaw =
+            prefs.getString('placedOrders_${widget.tableId}') ?? '';
+        final bool hasSavedOrders =
+            savedOrdersRaw.trim().length > 2 && savedOrdersRaw.trim() != '[]';
+        final bool ownedByMe = _isTableOwnedByMe(
+          tableData,
+          fallbackPhone: savedPhone,
+          hasSavedOrders: hasSavedOrders,
+        );
+
         if (mounted)
           setState(() {
             isKeyValid = true;
             isValidatingKey = false;
-            // 🌟 NAYA: Check if table is occupied AND this device has no active orders
-            isTableOccupiedByOthers = docOccupied && placedOrders.isEmpty;
+            // 🌟 NAYA: Check if table is occupied AND does NOT belong to this device/customer
+            isTableOccupiedByOthers = docOccupied && !ownedByMe;
           });
         _listenToTableStatus(); // 🌟 FIX: Start listening NOW when ID is known
       } else {
         if (mounted)
           setState(() {
             isKeyValid = false;
-            isValidatingKey = false;
           });
       }
     } catch (e) {
@@ -425,9 +438,53 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
         });
   }
 
+  String _deviceSessionId = '';
+
+  Future<String> _getOrCreateDeviceSessionId() async {
+    if (_deviceSessionId.isNotEmpty) return _deviceSessionId;
+    final prefs = await SharedPreferences.getInstance();
+    String? existing = prefs.getString('bnb_device_session_id');
+    if (existing == null || existing.isEmpty) {
+      existing = 'WEB_${DateTime.now().microsecondsSinceEpoch}';
+      await prefs.setString('bnb_device_session_id', existing);
+    }
+    _deviceSessionId = existing;
+    return existing;
+  }
+
+  bool _isTableOwnedByMe(
+    Map<String, dynamic> data, {
+    String? fallbackPhone,
+    bool hasSavedOrders = false,
+  }) {
+    if (isPlacingOrderLock) return true;
+
+    final String tableSessionId = (data['occupiedSessionId'] ?? '')
+        .toString()
+        .trim();
+    if (tableSessionId.isNotEmpty && _deviceSessionId.isNotEmpty) {
+      if (tableSessionId == _deviceSessionId) return true;
+    }
+
+    final String tablePhone = (data['customerPhone'] ?? '').toString().trim();
+    final String myPhone = customerPhone.trim().isNotEmpty
+        ? customerPhone.trim()
+        : (fallbackPhone ?? '').trim();
+    if (tablePhone.isNotEmpty && myPhone.isNotEmpty) {
+      if (tablePhone == myPhone) return true;
+    }
+
+    if (tableSessionId.isEmpty && (placedOrders.isNotEmpty || hasSavedOrders)) {
+      return true;
+    }
+
+    return false;
+  }
+
   // 💾 SAVING LOGIC: Call this inside every setState that changes cart/orders
   Future<void> _saveSessionData() async {
     final prefs = await SharedPreferences.getInstance();
+    await _getOrCreateDeviceSessionId();
     await prefs.setString('cart_${widget.tableId}', jsonEncode(cart));
     await prefs.setString(
       'itemPrices_${widget.tableId}',
@@ -446,6 +503,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
   // 💾 LOADING LOGIC: Restores data if browser refreshes
   Future<void> _loadSessionData() async {
     final prefs = await SharedPreferences.getInstance();
+    await _getOrCreateDeviceSessionId();
     final savedCart = prefs.getString('cart_${widget.tableId}');
     final savedPrices = prefs.getString('itemPrices_${widget.tableId}');
     final savedOrders = prefs.getString('placedOrders_${widget.tableId}');
@@ -472,6 +530,9 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
         placedOrders = decodedOrders
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList();
+      }
+      if (placedOrders.isNotEmpty) {
+        isTableOccupiedByOthers = false;
       }
     });
   }
@@ -523,14 +584,15 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
           final data = snapshot.data() as Map<String, dynamic>?;
           if (data == null) return;
 
-          // 🌟 NAYA: Real-time Occupied Check
+          // 🌟 NAYA: Real-time Occupied Check (never lock the customer who placed the order)
           final bool docOccupied =
               data['isOccupied'] == true ||
               (data['kots'] != null && (data['kots'] as List).isNotEmpty);
+          final bool ownedByMe = _isTableOwnedByMe(data);
 
-          if (docOccupied && placedOrders.isEmpty) {
+          if (docOccupied && !ownedByMe) {
             setState(() => isTableOccupiedByOthers = true);
-          } else if (!docOccupied) {
+          } else if (isTableOccupiedByOthers) {
             setState(() => isTableOccupiedByOthers = false);
           }
 
@@ -1492,6 +1554,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
     String createdOrderId = '';
 
     try {
+      final String activeSessionId = await _getOrCreateDeviceSessionId();
       WriteBatch batch = FirebaseFirestore.instance.batch();
 
       DocumentReference orderRef = FirebaseFirestore.instance
@@ -1514,6 +1577,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
             'Table ${widget.tableId.toString().replaceAll('Table ', '').trim()}',
         'customerName': customerName, // Session data pass
         'customerPhone': customerPhone, // Session data pass
+        'occupiedSessionId': activeSessionId,
         'totalAmount': cartTotal,
         'items': detailedItems,
         'overallNote': overallNote,
@@ -1536,8 +1600,6 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
 
       // Await commit so Firestore Security Rule rejections are caught cleanly
       await batch.commit();
-
-      isPlacingOrderLock = false; // Release lock
     } catch (e) {
       debugPrint("Sync error: $e");
       isPlacingOrderLock = false;
@@ -1563,6 +1625,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
         'status': 'Sent to Kitchen',
         'subtotal': cartTotal,
       });
+      isTableOccupiedByOthers = false;
       cart.clear();
       itemNotes.clear();
       showNoteField.clear();
@@ -1575,6 +1638,7 @@ class _CustomerMenuViewState extends State<CustomerMenuView> {
     });
 
     await _saveSessionData(); // 🔥 Instantly saves after placing order
+    isPlacingOrderLock = false; // Release lock only after placedOrders is saved
 
     if (!mounted) return;
 
